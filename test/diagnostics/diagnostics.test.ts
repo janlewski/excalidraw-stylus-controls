@@ -189,7 +189,7 @@ describe("classifyPenEvent", () => {
   it("marks a held zero-pressure primary pen event as a hover button", () => {
     expect(
       classifyPenEvent({ pointerType: "pen", pressure: 0, buttons: 1, type: "pointerdown" }, true)
-    ).toBe("hover-button");
+    ).toBe("contact");
     expect(
       classifyPenEvent(
         { pointerType: "pen", pressure: 0.005, buttons: 1, type: "pointermove" },

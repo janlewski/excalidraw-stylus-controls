@@ -2,19 +2,21 @@ import type { NormalizedStylusEvent, StylusEventKind } from "./types";
 
 export type PenPhase = "contact" | "hover" | "hover-button";
 
-/** Hover-button events are zero-pressure pen events with the primary bit while the barrel is held. */
+/**
+ * Hover-button events are zero-pressure pen moves with the primary bit while
+ * the barrel is held. A pointerdown is the tap itself and must stay a contact,
+ * or the barrel click never becomes the eraser.
+ */
 export function classifyPenEvent(
   event: { pointerType: string; pressure: number; buttons: number; type: string },
   held: boolean
 ): PenPhase {
   const hoverPressure = event.pressure < 0.01;
-  const buttonType =
-    event.type === "pointerdown" || event.type === "pointermove" || event.type === "pointerup";
   if (
     event.pointerType === "pen" &&
+    event.type === "pointermove" &&
     hoverPressure &&
     (event.buttons & 1) !== 0 &&
-    buttonType &&
     held
   ) {
     return "hover-button";

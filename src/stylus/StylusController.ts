@@ -115,7 +115,8 @@ export class StylusController {
       return;
     }
     if (raw.pointerType !== "pen") {
-      this.lastPointerWasPen = false;
+      // The barrel click arrives as a mouse right-click. Do not forget the pen.
+      if (raw.button !== 2 && (raw.buttons & 2) === 0) this.lastPointerWasPen = false;
       return;
     }
     this.lastPointerWasPen = true;
@@ -142,13 +143,17 @@ export class StylusController {
   }
 
   /**
-   * Android delivers the barrel button as a MouseEvent contextmenu, often with
-   * no pointerType. That is the right-click Samsung Notes does not use for erase.
+   * Android turns a barrel click into a mouse right-click. That menu is not the
+   * eraser. Block it while the button is held or just after the pen was used.
    */
   private onContextMenu(raw: PointerEvent): void {
-    const pointerType = raw.pointerType;
-    if (pointerType === "mouse" || pointerType === "touch") return;
-    if (pointerType !== "pen" && !this.lastPointerWasPen) return;
+    const pointerType = raw.pointerType ?? "";
+    const recentPen = this.lastPointerWasPen && this.now() - this.lastPenActivityAt < 800;
+    const barrelHeld = this.barrelBelievedHeld(raw);
+    if (pointerType === "touch") return;
+    if (pointerType === "mouse" && !recentPen && !barrelHeld) return;
+    if (pointerType !== "pen" && pointerType !== "" && pointerType !== "mouse") return;
+    if (pointerType !== "pen" && !recentPen && !barrelHeld) return;
     const event = normalizePointerEvent(
       raw,
       this.leaf.view.containerEl.contains(raw.target as Node)
@@ -156,10 +161,13 @@ export class StylusController {
     event.pointerType = "pen";
     event.kind = "contextmenu";
     this.machine.setBarrelSource(this.pen?.isReady() ? "bridge" : "pointer");
-    for (const effect of this.machine.handle(event)) {
-      if (effect.type === "suppress-context-menu") this.blockContextMenu(raw);
-      this.applyEffect(effect, raw);
+    const effects = this.machine.handle(event);
+    let blocked = barrelHeld || raw.button === 2;
+    for (const effect of effects) {
+      if (effect.type === "suppress-context-menu") blocked = true;
+      else this.applyEffect(effect, raw);
     }
+    if (blocked) this.blockContextMenu(raw);
   }
 
   private blockContextMenu(raw: Event): void {
