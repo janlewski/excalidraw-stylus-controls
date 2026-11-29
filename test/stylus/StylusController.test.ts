@@ -158,6 +158,41 @@ describe("StylusController lifecycle", () => {
     expect(blocked).toBe(true);
   });
 
+  it("blocks the mouse right-click Android sends for a barrel tap", () => {
+    const { controller } = create();
+    let blocked = false;
+    controller["onPointerEvent"]({
+      type: "pointerdown",
+      pointerType: "pen",
+      pointerId: 1,
+      buttons: 1,
+      button: 0,
+      pressure: 0,
+      clientX: 12,
+      clientY: 18,
+      timeStamp: 10,
+      target: null,
+      preventDefault: () => undefined,
+      stopImmediatePropagation: () => undefined,
+    } as unknown as PointerEvent);
+    controller["onPointerEvent"]({
+      type: "contextmenu",
+      pointerType: "mouse",
+      button: 2,
+      buttons: 2,
+      clientX: 12,
+      clientY: 18,
+      timeStamp: 20,
+      target: null,
+      preventDefault: () => {
+        blocked = true;
+      },
+      stopPropagation: () => undefined,
+      stopImmediatePropagation: () => undefined,
+    } as unknown as PointerEvent);
+    expect(blocked).toBe(true);
+  });
+
   it("leaves a mouse right-click alone", () => {
     const { controller } = create();
     let blocked = false;
